@@ -180,6 +180,22 @@ namespace HardcoreWater
             BlockPos input = null;
             BlockEntityAqueduct be = Entity(pos);
 
+            // A supplying neighbour may be in an unloaded chunk. Preserve the
+            // serialized supply and rapids state rather than treating an unloaded
+            // boundary as a newly disconnected source.
+            if (be != null && be.HasWaterSource && be.WaterSourcePos != null
+                && !IsLoaded(be.WaterSourcePos))
+            {
+                return new State
+                {
+                    Input = be.WaterSourcePos.Copy(),
+                    Parent = be.WaterSourcePos.Copy(),
+                    Fluid = api.World.BlockAccessor.GetBlock(pos, BlockLayersAccess.Fluid),
+                    Rapids = be.CarriesRapids,
+                    Level = be.WaterLevel
+                };
+            }
+
             // Source sitting inside the channel. A transported level-6 cell is not a source.
             if (ValidWater(pos, 7) && (be == null || !be.HasWaterSource
                 || be.WaterSourcePos == null || be.WaterSourcePos.Equals(pos)))
