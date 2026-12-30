@@ -32,10 +32,11 @@ jobs:
           dotnet build standalone/Addon.csproj -c Release
           mkdir dist
           cp standalone/bin/Release/net10.0/AqueductNetworkPatch.dll dist/
-          echo '{"type":"code","modid":"aqueductnetworkpatch","name":"Aqueduct Network Patch","version":"0.1.0","dependencies":{"game":"1.22.7","hardcorewaterforkedforked":"1.4.7"}}' > dist/modinfo.json
-          cd dist
-          zip ../aqueductnetworkpatch_0.1.0.zip *
+          echo '{"type":"code","modid":"aqueductnetworkpatch","name":"Aqueduct Network Patch","version":"0.1.1","authors":["Aqueduct Network Patch contributors"],"description":"Event-driven aqueduct network patch for Hardcore Water 1.4.7.","side":"Universal","dependencies":{"game":"1.22.7","hardcorewaterforkedforked":"1.4.7"}}' > dist/modinfo.json
+          python3 -m json.tool dist/modinfo.json
+          ls -l dist
       - uses: actions/upload-artifact@v4
         with:
-          name: aqueductnetworkpatch
-          path: aqueductnetworkpatch_0.1.0.zip
+          name: aqueductnetworkpatch_0.1.1
+          path: dist/
+          if-no-files-found: error
