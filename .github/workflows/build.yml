@@ -1,0 +1,73 @@
+name: Build Aqueduct Networks Patch
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout patch repository
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Retrieve exact original 1.4.7 source and apply network patch
+        run: |
+          git clone https://github.com/InfiniteRain/vs-hardcorewater-fork.git upstream
+          git -C upstream checkout --detach 0b06a7111f8b5c86b80c24daa7697272ba706bdd
+          python3 tools/apply_network_patch.py upstream
+
+      - name: Download Vintage Story 1.22.7 server assemblies
+        run: |
+          mkdir -p vs
+          curl --fail --location --retry 3 \
+            https://cdn.vintagestory.at/gamefiles/stable/vs_server_linux-x64_1.22.7.tar.gz \
+            -o /tmp/vs-server.tar.gz
+          tar -xzf /tmp/vs-server.tar.gz -C vs
+          test -f vs/VintagestoryAPI.dll
+          test -f vs/Mods/VSSurvivalMod.dll
+
+      - name: Compile
+        run: |
+          dotnet build upstream/HardcoreWater/HardcoreWater.csproj \
+            --configuration Release \
+            -p:VintageStoryPath="$GITHUB_WORKSPACE/vs" \
+            --nologo
+
+      - name: Package compatible mod ZIP
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          root = Path('upstream/HardcoreWater')
+          dlls = list(root.glob('bin/Release/**/HardcoreWater.dll'))
+          assert dlls, 'Compiled HardcoreWater.dll not found'
+          output = Path('dist')
+          output.mkdir(exist_ok=True)
+          archive = output / 'hardcorewaterforked_1.4.8-network.zip'
+          with ZipFile(archive, 'w', ZIP_DEFLATED) as z:
+              z.write(dlls[0], 'HardcoreWater.dll')
+              z.write(root / 'modinfo.json', 'modinfo.json')
+              icon = root / 'modicon.png'
+              if icon.exists(): z.write(icon, 'modicon.png')
+              for file in sorted((root / 'assets').rglob('*')):
+                  if file.is_file():
+                      z.write(file, file.relative_to(root).as_posix())
+          print(f'Created {archive}, {archive.stat().st_size} bytes')
+          PY
+
+      - name: Upload compiled mod
+        uses: actions/upload-artifact@v4
+        with:
+          name: hardcorewaterforked-1.4.8-network
+          path: dist/*.zip
+          if-no-files-found: error
