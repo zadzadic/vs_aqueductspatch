@@ -130,7 +130,7 @@ edit("ModBlockEntity/BlockEntityAqueduct.cs",
 
 edit("ModBlock/AqueductDebugInfo.cs",
      "            if (world.BlockAccessor.GetBlock(pos, BlockLayersAccess.Fluid) is Block fluidBlock)",
-     "            dsc.AppendLine(\"Aqueduct Network #\" + blockEntityAqueduct.NetworkId);\\n            if (world.BlockAccessor.GetBlock(pos, BlockLayersAccess.Fluid) is Block fluidBlock)")
+     "            dsc.AppendLine(\"Aqueduct Network #\" + blockEntityAqueduct.NetworkId);\n            if (world.BlockAccessor.GetBlock(pos, BlockLayersAccess.Fluid) is Block fluidBlock)")
 
 # Events that can change network geometry or external liquid inputs.
 edit("ModBlock/BlockAqueduct.cs",
