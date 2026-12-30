@@ -50,7 +50,7 @@ namespace AqueductNetworkPatch
                 foreach (BlockPos candidate in candidates)
                 {
                     if (visited.Contains(candidate) || !IsLoaded(candidate)) continue;
-                    if (!(api.World.BlockAccessor.GetBlock(candidate) is IAqueduct)) continue;
+                    if (Entity(candidate)==null) continue;
                     var component = CollectComponent(candidate);
                     foreach (var pos in component) visited.Add(pos);
                     if (component.Count > 0) Recalculate(component);
@@ -78,34 +78,40 @@ namespace AqueductNetworkPatch
             return api.World.BlockAccessor.GetBlockEntity<BlockEntityAqueduct>(pos);
         }
 
-        private static bool AlongAxis(IAqueduct aqueduct, BlockFacing direction)
+        private static object Read(Block b,string name) {
+ var i=b.GetType().GetInterfaces().FirstOrDefault(t=>t.Name=="IAqueduct");
+ return i?.GetProperty(name)?.GetValue(b);
+ }
+ private static string Orientation(Block b)=>Read(b,"Orientation") as string;
+ private static bool Enclosed(Block b)=>Read(b,"IsEnclosed") is bool v && v;
+ private static bool AlongAxis(Block aqueduct, BlockFacing direction)
         {
-            string orientation = aqueduct.Orientation;
+            string orientation = Orientation(aqueduct);
             if (string.IsNullOrEmpty(orientation)) return false;
             bool ns = orientation[0] == 'n' || orientation[0] == 's';
             return ns ? (direction == BlockFacing.NORTH || direction == BlockFacing.SOUTH)
                       : (direction == BlockFacing.EAST || direction == BlockFacing.WEST);
         }
 
-        private static bool CanConnect(IAqueduct a, IAqueduct b, BlockFacing towardB)
+        private static bool CanConnect(Block a, Block b, BlockFacing towardB)
         {
             bool aAlong = AlongAxis(a, towardB);
             bool bAlong = AlongAxis(b, towardB.Opposite);
             // Ordinary open aqueducts can accept a perpendicular inlet/outlet at a T.
             // Sluices and enclosed aqueducts only connect on their long axis.
-            bool aLateral = !a.IsEnclosed && !(a is BlockAqueductSluice);
-            bool bLateral = !b.IsEnclosed && !(b is BlockAqueductSluice);
+            bool aLateral = !Enclosed(a) && !(a is BlockAqueductSluice);
+            bool bLateral = !Enclosed(b) && !(b is BlockAqueductSluice);
             return (aAlong || aLateral) && (bAlong || bLateral) && (aAlong || bAlong);
         }
 
         private IEnumerable<BlockPos> Connections(BlockPos pos)
         {
-            if (!(api.World.BlockAccessor.GetBlock(pos) is IAqueduct current)) yield break;
+            if (!(api.World.BlockAccessor.GetBlock(pos) is Block current)) yield break;
             foreach (var facing in Faces)
             {
                 BlockPos other = pos.AddCopy(facing);
                 if (!IsLoaded(other)) continue;
-                if (api.World.BlockAccessor.GetBlock(other) is IAqueduct adjacent
+                if (api.World.BlockAccessor.GetBlock(other) is Block adjacent
                     && CanConnect(current, adjacent, facing)
                     && Entity(other) != null)
                 {
@@ -127,9 +133,9 @@ namespace AqueductNetworkPatch
             foreach (BlockPos position in new[] { from, to })
             {
                 if (!(Entity(position) is BlockEntityAqueductSluice sluice) || sluice.IsOpen) continue;
-                if (!(api.World.BlockAccessor.GetBlock(position) is IAqueduct block)
-                    || string.IsNullOrEmpty(block.Orientation)) continue;
-                BlockFacing shutFace = BlockFacing.FromFirstLetter(block.Orientation[0]);
+                if (!(api.World.BlockAccessor.GetBlock(position) is Block block)
+                    || string.IsNullOrEmpty(Orientation(block))) continue;
+                BlockFacing shutFace = BlockFacing.FromFirstLetter(Orientation(block)[0]);
                 BlockPos neighbour = position.AddCopy(shutFace);
                 BlockPos opposite = position.Equals(from) ? to : from;
                 if (neighbour.Equals(opposite)) return true;
@@ -211,9 +217,9 @@ namespace AqueductNetworkPatch
                 foreach (var face in Faces)
                 {
                     var other = pos.AddCopy(face);
-                    if (!(api.World.BlockAccessor.GetBlock(pos) is IAqueduct aqueduct)
+                    if (!(api.World.BlockAccessor.GetBlock(pos) is Block aqueduct)
                         || !AlongAxis(aqueduct, face)) continue;
-                    if (IsLoaded(other) && api.World.BlockAccessor.GetBlock(other) is IAqueduct) continue;
+                    if (Entity(other)!=null) continue;
                     if (ValidWater(other, 7) || ValidWaterfall(other))
                     {
                         input = other;
@@ -232,7 +238,7 @@ namespace AqueductNetworkPatch
         private void Recalculate(HashSet<BlockPos> component)
         {
             long networkId = component.Select(Entity).Where(e => e != null && Hooks.Id(e) > 0)
-                .Select(e => e.NetworkId).DefaultIfEmpty(0).Min();
+                .Select(e => Hooks.Id(e)).DefaultIfEmpty(0).Min();
             if (networkId == 0) networkId = ++nextNetworkId;
             var states = new Dictionary<BlockPos, State>();
             var queue = new Queue<BlockPos>();
