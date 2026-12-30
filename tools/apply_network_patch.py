@@ -146,7 +146,7 @@ edit("ModBlock/BlockAqueductSluice.cs",
      "    public override void OnNeighbourBlockChange(IWorldAccessor world, BlockPos pos, BlockPos neibpos)\n    {\n        HardcoreWaterModSystem.Networks?.Refresh(pos);")
 
 edit("ModBlock/BlockAqueductSluice.cs",
-     "        HardcoreWaterModSystem.Networks?.Refresh(pos);\\n        world.BlockAccessor.TriggerNeighbourBlockUpdate(pos);",
+     "        HardcoreWaterModSystem.Networks?.Refresh(pos);\n        world.BlockAccessor.TriggerNeighbourBlockUpdate(pos);",
      "        HardcoreWaterModSystem.Networks?.Refresh(pos);")
 
 # Opening/closing a sluice only changes hydraulic reachability; the block stays
