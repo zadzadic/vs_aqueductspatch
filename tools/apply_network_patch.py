@@ -128,6 +128,10 @@ insert = """
 edit("ModBlockEntity/BlockEntityAqueduct.cs",
      "\t\tprivate IAqueduct blockAqueduct;", insert + "\t\tprivate IAqueduct blockAqueduct;")
 
+edit("ModBlock/AqueductDebugInfo.cs",
+     "            if (world.BlockAccessor.GetBlock(pos, BlockLayersAccess.Fluid) is Block fluidBlock)",
+     "            dsc.AppendLine(\"Aqueduct Network #\" + blockEntityAqueduct.NetworkId);\\n            if (world.BlockAccessor.GetBlock(pos, BlockLayersAccess.Fluid) is Block fluidBlock)")
+
 # Events that can change network geometry or external liquid inputs.
 edit("ModBlock/BlockAqueduct.cs",
      "            base.OnBlockRemoved(world, pos);",
