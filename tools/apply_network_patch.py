@@ -33,7 +33,17 @@ edit("ModBlockEntity/BlockEntityAqueduct.cs",
      'this.CarriesRapids = tree.GetBool("CarriesRapids", false);\n            NetworkId = tree.GetLong("AqueductNetworkId", 0);')
 
 insert = """
-        public long NetworkId { get; set; } = 0;
+        private long networkId;
+        public long NetworkId
+        {
+            get => networkId;
+            set
+            {
+                if (networkId == value) return;
+                networkId = value;
+                if (Api != null && Api.Side.IsServer()) MarkDirty();
+            }
+        }
 
         /// <summary>
         /// Apply one already-resolved network-tree result. Does not select a source,
@@ -134,6 +144,10 @@ edit("ModBlock/BlockAqueductSluice.cs",
 edit("ModBlock/BlockAqueductSluice.cs",
      "    public override void OnNeighbourBlockChange(IWorldAccessor world, BlockPos pos, BlockPos neibpos)\n    {",
      "    public override void OnNeighbourBlockChange(IWorldAccessor world, BlockPos pos, BlockPos neibpos)\n    {\n        HardcoreWaterModSystem.Networks?.Refresh(pos);")
+
+edit("ModBlock/BlockAqueductSluice.cs",
+     "        HardcoreWaterModSystem.Networks?.Refresh(pos);\\n        world.BlockAccessor.TriggerNeighbourBlockUpdate(pos);",
+     "        HardcoreWaterModSystem.Networks?.Refresh(pos);")
 
 # Opening/closing a sluice only changes hydraulic reachability; the block stays
 # in the same physically connected network.
