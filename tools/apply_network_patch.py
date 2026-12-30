@@ -171,7 +171,8 @@ edit("HardcoreWaterModSystem.cs",
 # Keep the original mod identity, recipes and save data. Only bump the version.
 info = source / "modinfo.json"
 data = json.loads(info.read_text())
-data["modid"] = "hardcorewaterforkedforked"\ndata["version"] = "1.4.8"
+data["modid"] = "hardcorewaterforkedforked"
+data["version"] = "1.4.8"
 data["name"] = "Hardcore Water: Aqueduct Networks Patch"
 info.write_text(json.dumps(data, indent=2) + "\n")
 
